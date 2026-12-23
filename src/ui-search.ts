@@ -78,7 +78,9 @@ export function renderSearch(root: HTMLElement): void {
   const older = h("button", { type: "button", class: "icon-button", title: t("Frühere Suche (Alt+↑)", "Earlier search (Alt+↑)"), "aria-label": t("Frühere Suche", "Earlier search") }, icon("up"));
   const newer = h("button", { type: "button", class: "icon-button", title: t("Spätere Suche (Alt+↓)", "Later search (Alt+↓)"), "aria-label": t("Spätere Suche", "Later search") }, icon("down"));
   let hits: Hit[] = [];
+  let timer = 0;
   const update = () => {
+    clearTimeout(timer);
     hits = search(dict, state.q, { ...state, operators: app.lang });
     const groups = KINDS.map((k) => hits.filter((x) => x.kind === k)).filter((g) => g.length);
     const short = state.q.trim().length < 2;
@@ -88,7 +90,6 @@ export function renderSearch(root: HTMLElement): void {
     older.disabled = place + 1 >= history().length;
     newer.disabled = place <= 0;
   };
-  let timer = 0;
   const input = h("input", { type: "search", id: "q", value: state.q, autocomplete: "off", spellcheck: "false", placeholder: t("z. B. Kopfschmerz, Herzinfarkt, Code", "e.g. headache, heart attack, code") });
   input.addEventListener("input", () => {
     state.q = input.value;
@@ -102,11 +103,18 @@ export function renderSearch(root: HTMLElement): void {
     older.disabled = place + 1 >= history().length;
   });
   // not on every change: leaving the field with a click must not rebuild the list being clicked
-  input.addEventListener("keydown", (e) => e.key === "Enter" && setTimeout(nav.historyChanged));
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    update();
+    setTimeout(nav.historyChanged);
+  });
   older.addEventListener("click", () => stepHistory(root, 1));
   newer.addEventListener("click", () => stepHistory(root, -1));
-  save.addEventListener("click", () => downloadCsv("TermLotse_Treffer.csv", [["query", "level", "code", "name", "current", "pt_code", "primary_soc", "match", "meddra_version"],
-    ...hits.map((x) => [state.q, x.term.level, x.term.code, name(x.term), x.term.current ? "Y" : "N", ptOf(x.term) ?? "", socName(dict, x.term), x.kind, dict.version])]));
+  save.addEventListener("click", () => {
+    update(); // the list may still be a typing pause behind
+    downloadCsv("TermLotse_Treffer.csv", [["query", "level", "code", "name", "current", "pt_code", "primary_soc", "match", "meddra_version"],
+    ...hits.map((x) => [state.q, x.term.level, x.term.code, name(x.term), x.term.current ? "Y" : "N", ptOf(x.term) ?? "", socName(dict, x.term), x.kind, dict.version])]);
+  });
   if (!dict.terms.has(`SOC:${state.soc}`)) state.soc = "";
   const soc = h("select", { id: "soc", "aria-label": t("Nur in SOC", "Only in SOC") }, h("option", { value: "" }, t("alle SOC", "all SOCs")),
     dict.socs.map((k) => h("option", { value: k.slice(4), selected: k.slice(4) === state.soc }, name(dict.terms.get(k)!))));

@@ -18,6 +18,7 @@ await page.locator("#results").getByRole("button", { name: /PT Pulmonalembolie/ 
 await page.getByRole("button", { name: "Merken" }).click();
 await page.getByLabel("Begriff oder Code").fill("Schmerz");
 await page.keyboard.press("Enter");
+await page.locator("#results").getByRole("button", { name: /^PT Kopfschmerz/ }).click();
 await page.getByRole("button", { name: "In Hierarchie zeigen" }).click();
 await shot("browser");
 await page.getByLabel("Farben").selectOption("dark");

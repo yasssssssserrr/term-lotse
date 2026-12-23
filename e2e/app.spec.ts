@@ -95,6 +95,14 @@ test("operators and keyboard: slash, Alt+digit, stepping through searches, help"
   await expect(q).toHaveValue("Schmerz NICHT Kopf");
   await page.keyboard.press("Alt+ArrowDown");
   await expect(q).toHaveValue("Husten");
+  // Enter must not wait for the typing pause: read the list in the same moment
+  const now = await q.evaluate((el: HTMLInputElement) => {
+    const type = (text: string) => { el.value = text; el.dispatchEvent(new Event("input")); el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); return document.querySelector("#results")!.textContent; };
+    return [type("Lungenembolie"), type("Husten")];
+  });
+  expect(now[0]).toContain("Lungenembolie");
+  expect(now[1]).toContain("Husten");
+  expect(now[1]).not.toContain("Lungenembolie");
   await page.keyboard.press("Alt+4");
   await expect(page.getByRole("heading", { name: "Versionsvergleich" })).toBeVisible();
   await page.keyboard.press("?");
