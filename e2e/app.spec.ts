@@ -154,7 +154,9 @@ test("coding: bulk, choose, reject, export, draft, resume", async ({ page }) => 
   await page.getByRole("button", { name: "Ablehnen: Migrene" }).click();
   await expect(page.getByRole("button", { name: "Zurücksetzen: Migrene" })).toBeFocused();
   await page.getByRole("button", { name: "Annehmen: Herzinfarkt" }).focus();
-  await page.keyboard.press("a");
+  await page.keyboard.down("a");
+  await page.keyboard.down("a"); // a held key repeats, but must decide only one row
+  await page.keyboard.up("a");
   await expect(page.getByRole("row", { name: /^Herzinfarkt/ })).toContainText("angenommen");
   await expect(page.getByRole("button", { name: "Annehmen: starke Kopfschmerzen seit gestern" })).toBeFocused();
 
@@ -268,6 +270,12 @@ test("own files: CSV with an odd row, Excel with two sheets, old Excel refused",
   await file.setInputFiles({ name: "ae.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from(book) });
   await expect(page.getByLabel("Tabellenblatt")).toHaveValue("1"); // the sheet with a term column
   await expect(page.locator(".preview")).toContainText("Migräne");
+  await page.getByLabel("Tabellenblatt").selectOption("Info");
+  await expect(page.getByRole("button", { name: "Vorschläge suchen" })).toBeDisabled(); // no term column recognised
+  await expect(page.locator(".preview")).toHaveCount(0);
+  await page.getByLabel("Tabellenblatt").selectOption("AE");
+  await expect(page.locator(".preview")).toContainText("Migräne");
+  await expect(page.getByRole("button", { name: "Vorschläge suchen" })).toBeEnabled();
   await page.getByRole("button", { name: "Abbrechen" }).click();
 
   await file.setInputFiles({ name: "ae.csv", mimeType: "text/csv", buffer: Buffer.from("SUBJID,AETERM\n1,<img src=x onerror=alert(1)>\n2,a,b\n3,Migräne\n") });

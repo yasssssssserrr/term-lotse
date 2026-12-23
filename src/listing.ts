@@ -2,6 +2,7 @@ export interface Table {
   header: string[];
   rows: { line: number; values: string[] }[];
   skipped: number[]; // lines with a wrong number of fields
+  above?: number[]; // Excel only: filled lines above the row taken as header
 }
 
 const DELIMITERS = [";", ",", "\t"];

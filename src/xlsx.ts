@@ -52,6 +52,8 @@ const all = (node: Document | Element, tag: string) => [...node.getElementsByTag
 /** Text of a string item without the phonetic hints that Asian Excel versions add. */
 const textOf = (node: Element) => all(node, "t").filter((x) => x.parentElement?.localName !== "rPh").map((x) => x.textContent ?? "").join("");
 
+/** Column name as Excel shows it: 0 is "A", 26 is "AA". */
+const letters = (i: number): string => (i < 26 ? "" : letters(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26));
 /** "C7" -> 2 */
 const columnOf = (ref: string) => [.../^[A-Z]*/i.exec(ref)![0].toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 
@@ -77,9 +79,16 @@ function toTable(sheet: Document, shared: string[]): Table {
   const filled = (r: { values: string[] }) => r.values.filter(Boolean).length;
   const fullest = rows.reduce((n, r) => Math.max(n, filled(r)), 0);
   const at = rows.findIndex((r) => filled(r) * 2 > fullest);
-  const width = rows[at]!.values.length;
-  const fit = (values: string[]) => Array.from({ length: width }, (_, i) => values[i] ?? "");
-  return { header: fit(rows[at]!.values).map((x) => x.trim()), rows: rows.slice(at + 1).map((r) => ({ line: r.line, values: fit(r.values) })), skipped: [] };
+  const used = new Set<number>(); // one stray cell far right must not add all the empty columns before it
+  for (const r of rows.slice(at)) r.values.forEach((_, i) => used.add(i));
+  const columns = [...used].sort((x, y) => x - y);
+  const head = rows[at]!.values;
+  return {
+    header: columns.map((i) => head[i]?.trim() || `(${letters(i)})`),
+    rows: rows.slice(at + 1).map((r) => ({ line: r.line, values: columns.map((i) => r.values[i] ?? "") })),
+    skipped: [],
+    ...(at > 0 && { above: rows.slice(0, at).map((r) => r.line) }),
+  };
 }
 
 /** Throws "xls" (old or encrypted file), "xlsx" (damaged), "size" or, when a sheet is read, "empty". */

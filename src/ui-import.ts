@@ -165,6 +165,7 @@ function renderColumns(root: HTMLElement): void {
   const shown = [p.idCol, p.termCol].filter((i, at, list) => i >= 0 && list.indexOf(i) === at);
   fill(root, h("div", { class: "page" }, h("h2", {}, p.source), h("p", { class: "muted" }, plural(table.rows.length, ["Zeile gelesen.", "Zeilen gelesen."], ["row read.", "rows read."])),
     coding.message && h("p", { class: "notice", role: "alert" }, coding.message),
+    table.above && h("p", { class: "notice" }, t(`Nicht gelesen, weil oberhalb der Spaltennamen: Zeile ${table.above.join(", ")}. Bitte die Vorschau prüfen.`, `Not read because above the column names: row ${table.above.join(", ")}. Please check the preview.`)),
     h("div", { class: "filters" }, sheets.length > 1 && h("p", {}, h("label", { for: "sheet" }, t("Tabellenblatt", "Sheet")), sheet),
       h("p", {}, h("label", { for: "col-term" }, t("Spalte mit dem Originaltext", "Column with the reported term")), termCol),
       h("p", {}, h("label", { for: "col-id" }, t("Kennung für den Export", "Identifier for the export")), idCol)),

@@ -48,7 +48,7 @@ Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen im CSV-Export ein Apos
 - Mit erfundenen Daten im MedDRA-Dateiformat getestet, noch nicht mit einem echten deutschen Release.
 - Nicht validiert: kein GxP-System, keine Benutzerverwaltung, kein Audit-Trail. Vorschläge ersetzen keine Fachprüfung.
 - Dateien werden als UTF-8 oder Windows-1252 gelesen. Andere alte Zeichensätze (etwa für Polnisch, Tschechisch, Ungarisch, Griechisch, Bulgarisch) würden falsche Buchstaben zeigen.
-- Excel: `.xlsx` und `.xlsm`, erste belegte Zeile als Spaltennamen. Altes `.xls` und Dateien mit Kennwort gehen nicht. Datumszellen erscheinen als Excel-Zahl.
+- Excel: `.xlsx` und `.xlsm`, die erste gut gefüllte Zeile gilt als Spaltennamen; Zeilen darüber werden angezeigt und nicht gelesen. Altes `.xls` und Dateien mit Kennwort gehen nicht. Datumszellen erscheinen als Excel-Zahl.
 - Vorschläge für lange Listen brauchen Zeit: im Test mit 100.000 erfundenen LLT in zwei Sprachen etwa 30 ms je unterschiedlichem Text. Fortschritt und Abbruch werden angezeigt.
 - Die Liste der Alltagsbegriffe (`src/synonyms.ts`) ist kurz und selbst zusammengestellt.
 

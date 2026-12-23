@@ -247,7 +247,7 @@ tbody tr:hover { background: light-dark(#fafbfc, #18212a); }
 td { overflow-wrap: anywhere; }
 td .level { margin-right: .25rem; }
 td.small .sev { margin-left: .4rem; }
-.preview { width: auto; }
+
 .actions { white-space: nowrap; }
 .actions button + button { margin-left: .35rem; }
 .change { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .85rem; line-height: 1.5rem; white-space: nowrap; background: var(--band); }
@@ -262,3 +262,5 @@ dialog .results li { border-bottom: 1px solid var(--line); }
 .help dl { display: grid; grid-template-columns: max-content 1fr; gap: .6rem 1.25rem; }
 .help dd { margin: 0; }
 kbd { font-family: inherit; font-size: .85rem; padding: .15rem .5rem; border: 1px solid var(--line); border-radius: 4px; background: var(--chrome); color: var(--ink); white-space: nowrap; }
+.table-scroll:has(> .preview) { margin-block: 1rem .75rem; }
+.preview { width: 100%; }
