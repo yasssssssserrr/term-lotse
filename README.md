@@ -8,7 +8,7 @@ MedDRA®-Begriffe suchen, Hierarchie und SMQ ansehen und gemeldete Begriffe kodi
 
 ## Starten
 
-1. `TermLotse.html` erzeugen (siehe [Entwicklung](#entwicklung)) und doppelklicken (Chrome oder Edge).
+1. [`TermLotse.html` herunterladen](https://github.com/yasssssssserrr/term-lotse/releases/latest/download/TermLotse.html) und doppelklicken (Chrome oder Edge).
 2. Unter „Wörterbuch“ den Ordner mit den MedDRA-ASCII-Dateien wählen oder die Demo laden.
 
 Der Browser merkt sich das Wörterbuch auf diesem Rechner. „Version entfernen“ löscht es dort wieder. Wird die HTML-Datei verschoben, muss es eventuell neu geladen werden.
@@ -61,4 +61,4 @@ Code: MIT, Yasser Ibourk. MedDRA® ist eine eingetragene Marke der ICH. Dieses P
 
 ## English
 
-TermLotse is a single HTML file for Windows: open it in Chrome or Edge, choose the folder with your licensed MedDRA ASCII files, and search terms, browse the hierarchy and SMQs, or review the coding of a CSV listing. Switch the interface to English at the top right. It ships no MedDRA data and makes no network requests.
+TermLotse is a single HTML file for Windows: [download it](https://github.com/yasssssssserrr/term-lotse/releases/latest/download/TermLotse.html), open it in Chrome or Edge, choose the folder with your licensed MedDRA ASCII files, and search terms, browse the hierarchy and SMQs, or review the coding of a CSV listing. Switch the interface to English at the top right. It ships no MedDRA data and makes no network requests.
