@@ -78,6 +78,8 @@ test("AND, OR and NOT are judged on one name in the chosen language", () => {
   expect(names("akut UND infarkt")).toEqual(["Akuter Myokardinfarkt"]);
   expect(names("migrän ODER ausschlag")).toEqual(expect.arrayContaining(["Migräne", "Ausschlag"]));
   expect(names("headache OR nausea")).toEqual([]); // English words while German is shown
+  expect(parseOperators("Schmerz NICHT Kopf NICHT Bauch")).toEqual([{ all: ["schmerz"], none: ["kopf", "bauch"] }]);
+  expect(parseOperators("Schmerz NOT NOT Kopf")).toBeUndefined();
   expect(parseOperators("Schmerz AND")).toBeUndefined();
   expect(parseOperators("NOT Schmerz")).toBeUndefined();
   expect(parseOperators("Schmerz and Fieber")).toBeUndefined();

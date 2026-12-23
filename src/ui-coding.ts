@@ -131,7 +131,7 @@ function renderReview(root: HTMLElement): void {
   } }, t("Entwurf speichern", "Save draft"));
   body.addEventListener("keydown", (e) => {
     const act = ROW_KEYS[e.key.toLowerCase()];
-    if (!act || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!act || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     const tr = (e.target as HTMLElement).closest("tr");
     const button = tr?.querySelector<HTMLButtonElement>(`[data-act="${act}"]`);
     if (!tr || !button) return;

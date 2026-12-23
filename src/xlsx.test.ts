@@ -25,6 +25,14 @@ test("reads shared, inline, rich and calculated texts with real row numbers", as
   });
 });
 
+test("skips a title above the table and does not invent texts", async () => {
+  const { sheets } = await readWorkbook(book(`
+    <row r="1"><c r="A1" t="inlineStr"><is><t>Studie X</t></is></c></row>
+    <row r="3"><c r="A3" t="inlineStr"><is><t>ID</t></is></c><c r="B3" t="s"><v>0</v></c></row>
+    <row r="4"><c r="A4"><v>7</v></c><c r="B4" t="s"/></row>`));
+  expect(await sheets[1]!.read()).toEqual({ header: ["ID", "AETERM"], rows: [{ line: 4, values: ["7", ""] }], skipped: [] });
+});
+
 test("names old, encrypted and damaged files", async () => {
   await expect(readWorkbook(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0]))).rejects.toThrow("xls");
   await expect(readWorkbook(new Uint8Array([0x50, 0x4b]))).rejects.toThrow("xlsx");

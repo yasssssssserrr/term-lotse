@@ -21,7 +21,16 @@ export const savedTerms = () => read<Saved>(SAVED, (x) => LEVELS.includes(x?.lev
 export const history = () => read<string>(HISTORY, (x) => typeof x === "string");
 export const isSaved = (key: string) => savedTerms().some((s) => s.key === key);
 
-const keep = (list: Saved[]) => localStorage.setItem(SAVED, JSON.stringify(list));
+/** False if the browser refuses, e.g. because its storage is full. */
+function write(name: string, list: unknown[]): boolean {
+  try {
+    localStorage.setItem(name, JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
+const keep = (list: Saved[]) => write(SAVED, list);
 export const toSaved = (dict: Dictionary, term: Term, name: string): Saved => ({ key: term.key, level: term.level, code: term.code, name, version: dict.version });
 
 export function toggleSaved(entry: Saved): void {
@@ -36,7 +45,7 @@ export function remember(q: string): void {
   if (text.length < 2) return;
   const [last, ...older] = history();
   const rest = last !== undefined && text.toLowerCase().startsWith(last.toLowerCase()) ? older : [last, ...older];
-  localStorage.setItem(HISTORY, JSON.stringify([text, ...rest.filter((x) => x !== undefined && x !== text)].slice(0, MAX_HISTORY)));
+  write(HISTORY, [text, ...rest.filter((x) => x !== undefined && x !== text)].slice(0, MAX_HISTORY));
 }
 export const clearHistory = () => localStorage.removeItem(HISTORY);
 
@@ -59,6 +68,6 @@ export function importSaved(dict: Dictionary, text: string, nameOf: (t: Term) =>
       fresh.push(toSaved(dict, term, nameOf(term)));
     }
   }
-  keep([...fresh, ...known]);
+  if (!keep([...fresh, ...known])) throw new Error("storage");
   return { added: fresh.length, unknown };
 }

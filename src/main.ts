@@ -15,7 +15,7 @@ import { renderDictionary } from "./ui-dictionary.ts";
 import { hasUnsaved } from "./ui-import.ts";
 import { renderSearch, setQuery, stepHistory } from "./ui-search.ts";
 import { renderStart } from "./ui-start.ts";
-import { renderTree, revealInTree } from "./ui-tree.ts";
+import { refreshTree, renderTree, revealInTree } from "./ui-tree.ts";
 
 const $ = (id: string) => document.getElementById(id)!;
 const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -196,12 +196,14 @@ nav.useVersion = (version) => {
 };
 nav.demo = demo;
 nav.open = (tab) => selectTab($(`tab-${tab}`) as HTMLButtonElement);
-nav.savedChanged = () => app.dict && renderTree($("tree-pane"));
+nav.savedChanged = () => refreshTree($("tree-pane"), "saved");
+nav.historyChanged = () => refreshTree($("tree-pane"), "history");
+nav.refreshDetail = () => renderDetail($("detail"));
 nav.search = (q) => {
   nav.open("browser");
   showPane("center");
   setQuery($("search-pane"), q);
-  nav.savedChanged();
+  nav.historyChanged();
 };
 nav.reveal = (key) => {
   showPane("left");

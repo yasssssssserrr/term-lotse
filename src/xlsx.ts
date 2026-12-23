@@ -58,7 +58,6 @@ const columnOf = (ref: string) => [.../^[A-Z]*/i.exec(ref)![0].toUpperCase()].re
 function toTable(sheet: Document, shared: string[]): Table {
   const rows: { line: number; values: string[] }[] = [];
   let line = 0;
-  let width = 0;
   for (const row of all(sheet, "row")) {
     line = Number(row.getAttribute("r")) || line + 1;
     const values: string[] = [];
@@ -66,19 +65,21 @@ function toTable(sheet: Document, shared: string[]): Table {
     for (const cell of all(row, "c")) {
       const ref = cell.getAttribute("r");
       column = ref ? columnOf(ref) : column + 1;
-      if (width && column >= width) continue; // right of the header row
       const type = cell.getAttribute("t");
       const value = all(cell, "v")[0]?.textContent ?? "";
-      const text = type === "s" ? (shared[Number(value)] ?? "") : type === "inlineStr" ? textOf(cell) : type === "e" ? "" : value;
+      const text = type === "s" ? (value === "" ? "" : (shared[Number(value)] ?? "")) : type === "inlineStr" ? textOf(cell) : type === "e" ? "" : value;
       if (text !== "") values[column] = text;
     }
-    if (!values.length) continue;
-    width ||= values.length;
-    rows.push({ line, values: Array.from({ length: width }, (_, i) => values[i] ?? "") });
+    if (values.length) rows.push({ line, values });
   }
-  const head = rows.shift();
-  if (!head) throw new Error("empty");
-  return { header: head.values.map((x) => x.trim()), rows, skipped: [] };
+  if (!rows.length) throw new Error("empty");
+  // a title above the table fills one cell; the header is the first row that is more than half as full as the fullest one
+  const filled = (r: { values: string[] }) => r.values.filter(Boolean).length;
+  const fullest = rows.reduce((n, r) => Math.max(n, filled(r)), 0);
+  const at = rows.findIndex((r) => filled(r) * 2 > fullest);
+  const width = rows[at]!.values.length;
+  const fit = (values: string[]) => Array.from({ length: width }, (_, i) => values[i] ?? "");
+  return { header: fit(rows[at]!.values).map((x) => x.trim()), rows: rows.slice(at + 1).map((r) => ({ line: r.line, values: fit(r.values) })), skipped: [] };
 }
 
 /** Throws "xls" (old or encrypted file), "xlsx" (damaged), "size" or, when a sheet is read, "empty". */

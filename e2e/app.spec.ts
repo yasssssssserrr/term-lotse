@@ -64,6 +64,10 @@ test("search from the start page: everyday word, details, tree, saved term, hist
   await detail.getByRole("button", { name: "In Hierarchie zeigen" }).click();
   await expect(page.locator("#tree-pane").getByRole("button", { name: /PT Myokardinfarkt/ })).toBeFocused();
   await detail.getByRole("button", { name: "Merken" }).click();
+  await page.getByLabel("Begriff oder Code").fill("Husten");
+  await page.locator("#tree-pane").getByRole("button", { name: /SOC Verdauung/ }).click(); // leaving the field must not swallow the click
+  await expect(detail.getByRole("heading", { level: 2 })).toHaveText("Verdauung");
+  await page.getByRole("button", { name: /PT Myokardinfarkt/ }).first().click();
   await page.getByLabel("Gemerkte Begriffe").check();
   await expect(page.locator("#tree-pane")).toContainText("Myokardinfarkt");
   await page.getByLabel("Suchverlauf").check();
@@ -188,6 +192,9 @@ test("version comparison: kinds, own codes, export, open a term in the newer ver
   await expect(page.getByRole("row", { name: /Abgeschlagenheit/ })).toContainText("kodiert: Abgeschlagenheit");
   const file = await save(page, "Als CSV speichern");
   expect(file.text.trim().split("\r\n")).toHaveLength(5);
+  await page.getByLabel("Von Version").selectOption("Demo 2"); // the list was coded with the other side now
+  await expect(page.getByRole("row", { name: /Abgeschlagenheit/ })).toContainText("kodiert: Abgeschlagenheit");
+  await page.getByLabel("Von Version").selectOption("Demo 1");
   await page.getByRole("button", { name: /Umbenannt/ }).click();
   await page.getByRole("button", { name: /Rachenschmerzen/ }).click();
   await expect(page.locator("#detail").getByRole("heading", { level: 2 })).toHaveText("Rachenschmerzen");

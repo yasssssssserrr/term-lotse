@@ -116,7 +116,7 @@ export function parseOperators(query: string): { all: string[]; none: string[] }
     }
     used = true;
     if (op === "not") {
-      if (negated || (words.length && !close())) return undefined;
+      if (words.length ? !close() : negated) return undefined;
       negated = true;
     } else {
       if (!close()) return undefined;

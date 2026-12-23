@@ -30,7 +30,7 @@ export function setupShortcuts(step: (by: 1 | -1) => void): void {
     if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
       const tab = /^Digit[1-5]$/.test(e.code) ? TABS[Number(e.code.slice(5)) - 1] : undefined;
       if (tab) nav.open(tab);
-      else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !(e.target as HTMLElement).closest("select")) {
         nav.open("browser");
         step(e.key === "ArrowUp" ? 1 : -1);
         focusSearch();

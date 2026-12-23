@@ -99,9 +99,10 @@ export function renderSearch(root: HTMLElement): void {
   input.addEventListener("change", () => {
     remember(input.value);
     place = history().indexOf(input.value.trim());
-    nav.savedChanged();
     older.disabled = place + 1 >= history().length;
   });
+  // not on every change: leaving the field with a click must not rebuild the list being clicked
+  input.addEventListener("keydown", (e) => e.key === "Enter" && setTimeout(nav.historyChanged));
   older.addEventListener("click", () => stepHistory(root, 1));
   newer.addEventListener("click", () => stepHistory(root, -1));
   save.addEventListener("click", () => downloadCsv("TermLotse_Treffer.csv", [["query", "level", "code", "name", "current", "pt_code", "primary_soc", "match", "meddra_version"],

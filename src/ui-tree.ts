@@ -2,7 +2,7 @@
 import { app, downloadCsv, emptyState, inactiveBadge, levelBadge, name, nav } from "./app.ts";
 import { keyOf, primaryPath, ptOf, type Term } from "./dictionary.ts";
 import { fill, h } from "./dom.ts";
-import { num, t } from "./i18n.ts";
+import { num, plural, t } from "./i18n.ts";
 import { clearHistory, clearSaved, history, importSaved, savedRows, savedTerms } from "./library.ts";
 import { decode } from "./text.ts";
 
@@ -75,17 +75,18 @@ function savedView(root: HTMLElement): HTMLElement {
     if (!file) return;
     try {
       const { added, unknown } = importSaved(dict, decode(new Uint8Array(await file.arrayBuffer())).text, name);
-      message = t(`${num(added)} Begriffe ergänzt.`, `${num(added)} terms added.`) + (unknown ? t(` ${num(unknown)} gibt es in Version ${dict.version} nicht.`, ` ${num(unknown)} do not exist in version ${dict.version}.`) : "");
-    } catch {
-      message = t("Das ist keine exportierte Merkliste (Spalten level und code fehlen).", "This is not an exported list of saved terms (columns level and code are missing).");
+      message = plural(added, ["Begriff ergänzt.", "Begriffe ergänzt."], ["term added.", "terms added."]) + (unknown ? t(` In Version ${dict.version} unbekannt: ${num(unknown)}.`, ` Unknown in version ${dict.version}: ${num(unknown)}.`) : "");
+    } catch (e) {
+      message = e instanceof Error && e.message === "storage" ? t("Der Speicher des Browsers ist voll. Nichts wurde ergänzt.", "The browser storage is full. Nothing was added.") : t("Das ist keine exportierte Merkliste (Spalten level und code fehlen).", "This is not an exported list of saved terms (columns level and code are missing).");
     }
     renderTree(root);
+    nav.refreshDetail();
   });
   const clear = () => {
     if (!confirm(t(`Alle ${num(list.length)} gemerkten Begriffe löschen?`, `Delete all ${num(list.length)} saved terms?`))) return;
     clearSaved();
     renderTree(root);
-    nav.savedChanged();
+    nav.refreshDetail();
   };
   return h("div", {},
     message && h("p", { class: "status small", role: "status" }, message),
@@ -105,6 +106,11 @@ function historyView(root: HTMLElement): HTMLElement {
     list.length ? h("ul", { class: "tree" }, list.map((q) => h("li", {}, h("button", { type: "button", class: "hit", onclick: () => nav.search(q) }, h("span", { class: "node-name" }, q)))))
       : h("p", { class: "muted pad" }, t("Noch keine Suchen.", "No searches yet.")),
     list.length > 0 && h("p", { class: "row pad" }, h("button", { type: "button", class: "secondary small-button", onclick: () => { clearHistory(); renderTree(root); } }, t("Verlauf löschen", "Clear history"))));
+}
+
+/** Shows a changed list if it is the open one; a rebuilt tree would swallow a click that is under way. */
+export function refreshTree(root: HTMLElement, changed: "saved" | "history"): void {
+  if (app.dict && view === changed) renderTree(root);
 }
 
 export function renderTree(root: HTMLElement): void {

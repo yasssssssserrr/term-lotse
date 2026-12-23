@@ -13,4 +13,7 @@ export function langName(lang: string): string {
   return new Intl.DisplayNames([current], { type: "language" }).of(lang) ?? lang;
 }
 
+/** "1 Zeile" or "5 Zeilen": number and noun that belong together. */
+export const plural = (n: number, de: [string, string], en: [string, string]) => `${num(n)} ${t(...([de, en].map((x) => x[n === 1 ? 0 : 1]) as [string, string]))}`;
+
 export const num = (n: number) => n.toLocaleString(current === "de" ? "de-DE" : "en-GB");

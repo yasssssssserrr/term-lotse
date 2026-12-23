@@ -4,7 +4,7 @@ import { groupRows, isUnsaved, suggest, type Item, type Session, type Status } f
 import { DEMO_LISTING } from "./demo-data.ts";
 import { fill, h } from "./dom.ts";
 import { applyDraft, parseDraft, type Draft } from "./draft.ts";
-import { num, t } from "./i18n.ts";
+import { num, plural, t } from "./i18n.ts";
 import { guessIdColumn, guessTermColumn, parseCsv, type Table } from "./listing.ts";
 import { decode } from "./text.ts";
 import { readWorkbook, type Workbook } from "./xlsx.ts";
@@ -49,7 +49,7 @@ async function start(source: string, rows: Row[], notes: string[], draft?: Draft
   const dict = app.dict!;
   const items = groupRows(rows);
   const empty = rows.filter((r) => !r.verbatim.trim()).length;
-  if (empty) notes.push(t(`${num(empty)} Zeilen ohne Text übergangen.`, `${num(empty)} rows without text skipped.`));
+  if (empty) notes.push(plural(empty, ["Zeile ohne Text übergangen.", "Zeilen ohne Text übergangen."], ["row without text skipped.", "rows without text skipped."]));
   coding.pending = undefined;
   if (!items.length) {
     coding.message = [t("Keine Texte gefunden.", "No texts found."), ...notes].join(" ");
@@ -72,7 +72,7 @@ async function start(source: string, rows: Row[], notes: string[], draft?: Draft
     done.push({ ...item, hits: suggest(dict, item.verbatim) });
   }
   const restored = draft && applyDraft(dict, done, draft);
-  if (restored?.reopened) notes.push(t(`${num(restored.reopened)} Entscheidungen passen nicht mehr zum Wörterbuch und sind wieder offen.`, `${num(restored.reopened)} decisions no longer match the dictionary and are pending again.`));
+  if (restored?.reopened) notes.push(plural(restored.reopened, ["Entscheidung passt nicht mehr zum Wörterbuch und ist wieder offen.", "Entscheidungen passen nicht mehr zum Wörterbuch und sind wieder offen."], ["decision no longer matches the dictionary and is pending again.", "decisions no longer match the dictionary and are pending again."]));
   coding.progress = undefined;
   coding.session = { source, dict, items: restored?.items ?? done, savedCoded: false, savedOpen: false, savedDraft: !!restored && !restored.reopened };
   Object.assign(coding, { message: notes.join(" "), filter: "", page: 0, visible: [] });
@@ -145,6 +145,7 @@ function renderColumns(root: HTMLElement): void {
   sheet.addEventListener("change", async () => {
     const index = Number(sheet.value);
     const mine = ++coding.run;
+    go.disabled = true; // it would still use the sheet shown before
     try {
       const next = await sheets[index]!.read();
       if (mine !== coding.run) return;
@@ -160,9 +161,9 @@ function renderColumns(root: HTMLElement): void {
     const notes = table.skipped.length ? [t(`Zeilen mit falscher Feldzahl übergangen: ${table.skipped.join(", ")}.`, `Rows with a wrong number of fields skipped: ${table.skipped.join(", ")}.`)] : [];
     void start(p.source, table.rows.map((r) => ({ line: r.line, id: p.idCol < 0 ? "" : r.values[p.idCol]!, verbatim: r.values[p.termCol]! })), notes);
   } }, t("Vorschläge suchen", "Find suggestions"));
-  const cancel = h("button", { type: "button", class: "secondary", onclick: () => { coding.pending = undefined; coding.message = ""; coding.render(); } }, t("Abbrechen", "Cancel"));
+  const cancel = h("button", { type: "button", class: "secondary", onclick: () => { coding.run++; coding.pending = undefined; coding.message = ""; coding.render(); } }, t("Abbrechen", "Cancel"));
   const shown = [p.idCol, p.termCol].filter((i, at, list) => i >= 0 && list.indexOf(i) === at);
-  fill(root, h("div", { class: "page" }, h("h2", {}, p.source), h("p", { class: "muted" }, t(`${num(table.rows.length)} Zeilen gelesen.`, `${num(table.rows.length)} rows read.`)),
+  fill(root, h("div", { class: "page" }, h("h2", {}, p.source), h("p", { class: "muted" }, plural(table.rows.length, ["Zeile gelesen.", "Zeilen gelesen."], ["row read.", "rows read."])),
     coding.message && h("p", { class: "notice", role: "alert" }, coding.message),
     h("div", { class: "filters" }, sheets.length > 1 && h("p", {}, h("label", { for: "sheet" }, t("Tabellenblatt", "Sheet")), sheet),
       h("p", {}, h("label", { for: "col-term" }, t("Spalte mit dem Originaltext", "Column with the reported term")), termCol),
@@ -174,6 +175,7 @@ function renderColumns(root: HTMLElement): void {
 }
 
 export const openSample = () => {
+  coding.run++;
   coding.pending = pendingFrom("demo.csv", parseCsv(DEMO_LISTING));
   coding.message = "";
   coding.render();
