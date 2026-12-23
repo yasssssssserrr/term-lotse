@@ -1,0 +1,31 @@
+// README screenshots from the invented demo data; run after "npm run build".
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "@playwright/test";
+
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? "chrome" });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: "de-DE" });
+await page.goto(pathToFileURL(resolve("dist/TermLotse.html")).href);
+await page.getByRole("button", { name: "Demo laden" }).click();
+await page.mouse.move(0, 0);
+await page.screenshot({ path: "docs/woerterbuch.png" });
+await page.getByRole("tab", { name: "Suche" }).click();
+await page.getByLabel("Begriff oder Code").fill("Herzinfarkt");
+await page.getByRole("button", { name: /PT Myokardinfarkt/ }).click();
+await page.mouse.move(0, 0);
+await page.screenshot({ path: "docs/suche.png" });
+await page.getByRole("tab", { name: "Hierarchie" }).click();
+await page.getByRole("button", { name: "Demo-Organklasse Nerven: Unterebene" }).click();
+await page.getByRole("button", { name: "Demo-Gruppe Schmerz und Schwindel: Unterebene" }).click();
+await page.getByRole("button", { name: /HLT Demo-Untergruppe Kopfschmerzen/ }).click();
+await page.emulateMedia({ colorScheme: "dark" });
+await page.mouse.move(0, 0);
+await page.screenshot({ path: "docs/hierarchie-dunkel.png" });
+await page.emulateMedia({ colorScheme: "light" });
+await page.getByRole("tab", { name: "Kodierung" }).click();
+await page.getByRole("button", { name: "Beispieldaten" }).click();
+await page.getByRole("button", { name: "Vorschläge suchen" }).click();
+await page.getByRole("button", { name: "Annehmen: Herzinfarkt" }).click();
+await page.mouse.move(0, 0);
+await page.screenshot({ path: "docs/kodierung.png" });
+await browser.close();
