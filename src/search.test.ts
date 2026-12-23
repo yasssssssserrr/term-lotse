@@ -1,6 +1,6 @@
-import { demoReleases } from "./demo.ts";
+import { demoReleases } from "./fixture.ts";
 import { buildDictionary, LEVELS, type Level } from "./dictionary.ts";
-import { search, type Filter } from "./search.ts";
+import { parseOperators, search, type Filter } from "./search.ts";
 import { editDistance, fold, letterSet, mayBeClose } from "./text.ts";
 
 const dict = buildDictionary(demoReleases());
@@ -69,4 +69,16 @@ test("edit distance counts a swap once and stops at the limit", () => {
     if (editDistance(a, b, max) !== Math.min(plain(a, b), max + 1)) throw new Error([a, b, max].join(" "));
     if (plain(a, b) <= max && !mayBeClose(letterSet(a), letterSet(b), max)) throw new Error("wrongly skipped " + a + " " + b);
   }
+});
+
+test("AND, OR and NOT are judged on one name in the chosen language", () => {
+  const names = (q: string, operators: string | undefined = "de") => search(dict, q, { levels: new Set(LEVELS), nonCurrent: true, operators }).map((h) => h.term.names.de);
+  expect(names("kopf NOT schmerz")).toContain("Kopfweh NNB");
+  expect(names("kopf NICHT schmerz")).not.toContain("Kopfschmerz");
+  expect(names("akut UND infarkt")).toEqual(["Akuter Myokardinfarkt"]);
+  expect(names("migrän ODER ausschlag")).toEqual(expect.arrayContaining(["Migräne", "Ausschlag"]));
+  expect(names("headache OR nausea")).toEqual([]); // English words while German is shown
+  expect(parseOperators("Schmerz AND")).toBeUndefined();
+  expect(parseOperators("NOT Schmerz")).toBeUndefined();
+  expect(parseOperators("Schmerz and Fieber")).toBeUndefined();
 });

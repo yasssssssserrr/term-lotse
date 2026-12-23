@@ -1,16 +1,21 @@
 import "./styles.css";
-import { app, nav } from "./app.ts";
-import { demoReleases, DEMO_VERSION } from "./demo.ts";
+import { app, nav, type Tab } from "./app.ts";
+import { demoReleases, DEMO_VERSION, isDemo } from "./demo.ts";
 import { buildDictionary, type Dictionary, type Release } from "./dictionary.ts";
 import { fill, h } from "./dom.ts";
 import { langName, num, setUiLang, t, uiLang, type UiLang } from "./i18n.ts";
 import { readReleases } from "./import.ts";
+import { labelPanes, setupPanes } from "./panes.ts";
+import { setupShortcuts, showHelp } from "./shortcuts.ts";
 import { deleteReleases, loadReleases, saveReleases } from "./store.ts";
-import { hasUnsaved, renderCoding } from "./ui-coding.ts";
+import { renderCoding } from "./ui-coding.ts";
+import { renderCompare } from "./ui-compare.ts";
 import { renderDetail } from "./ui-detail.ts";
 import { renderDictionary } from "./ui-dictionary.ts";
-import { renderSearch } from "./ui-search.ts";
-import { renderTree } from "./ui-tree.ts";
+import { hasUnsaved } from "./ui-import.ts";
+import { renderSearch, setQuery, stepHistory } from "./ui-search.ts";
+import { renderStart } from "./ui-start.ts";
+import { renderTree, revealInTree } from "./ui-tree.ts";
 
 const $ = (id: string) => document.getElementById(id)!;
 const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -20,14 +25,19 @@ let message = "";
 let isError = false;
 const built = new Map<string, Dictionary>(); // one object per version, so a coding session recognises its dictionary
 
-const versions = () => [...new Set(releases.map((r) => r.version))].sort((a, b) => Number(a === DEMO_VERSION) - Number(b === DEMO_VERSION) || b.localeCompare(a, undefined, { numeric: true })); // newest first, demo last
+const versions = () => [...new Set(releases.map((r) => r.version))].sort((a, b) => Number(isDemo(a)) - Number(isDemo(b)) || b.localeCompare(a, undefined, { numeric: true })); // newest first, demo last
+
+function dictOf(version: string | undefined): Dictionary | undefined {
+  const known = version === undefined ? undefined : built.get(version);
+  const parts = known || version === undefined ? [] : releases.filter((r) => r.version === version);
+  if (!parts.length) return known;
+  const dict = buildDictionary(parts);
+  built.set(version!, dict);
+  return dict;
+}
 
 function useVersion(version: string | undefined): void {
-  let dict = version === undefined ? undefined : built.get(version);
-  if (!dict && version !== undefined) {
-    dict = buildDictionary(releases.filter((r) => r.version === version));
-    built.set(version, dict);
-  }
+  const dict = dictOf(version);
   app.dict = dict;
   if (dict && !dict.langs.includes(app.lang)) app.lang = dict.langs.includes(uiLang()) ? uiLang() : dict.langs[0]!;
   if (app.selected && !dict?.terms.has(app.selected)) app.selected = undefined;
@@ -41,12 +51,23 @@ function selectTab(tab: HTMLButtonElement): void {
     other.tabIndex = on ? 0 : -1;
     $(other.getAttribute("aria-controls")!).hidden = !on;
   }
-  const withDetail = tab.id === "tab-search" || tab.id === "tab-tree";
-  $("detail").hidden = !withDetail || !app.dict;
-  $("main").classList.toggle("split", withDetail && !!app.dict);
+  // these show what was done in the other sections
+  if (tab.id === "tab-start") renderStart($("panel-start"));
+  if (tab.id === "tab-compare") renderCompare($("panel-compare"));
+}
+
+/** On narrow windows only one of the three panes is visible. */
+function showPane(pane: string): void {
+  $("workbench").dataset.pane = pane;
+  for (const b of document.querySelectorAll<HTMLElement>("[data-show]")) b.setAttribute("aria-pressed", String(b.dataset.show === pane));
 }
 
 const activeTab = () => tabs().find((x) => x.getAttribute("aria-selected") === "true")!;
+
+const THEMES = ["system", "light", "dark"];
+function useTheme(theme: string): void {
+  document.documentElement.dataset.theme = THEMES.includes(theme) ? theme : "system";
+}
 
 function renderHeader(): void {
   const choice = (id: string, label: string, options: [string, string][], value: string, set: (v: string) => void) => {
@@ -67,22 +88,35 @@ function renderHeader(): void {
     choice("ui-lang", t("Oberfläche", "Interface"), [["de", "Deutsch"], ["en", "English"]], uiLang(), (l) => {
       setUiLang(l as UiLang);
       localStorage.setItem("uiLang", l);
-    }));
+    }),
+    choice("theme", t("Farben", "Colours"), [["system", t("wie Windows", "as Windows")], ["light", t("hell", "light")], ["dark", t("dunkel", "dark")]], document.documentElement.dataset.theme!, (v) => {
+      useTheme(v);
+      localStorage.setItem("termlotse.theme", v);
+    }),
+    h("button", { type: "button", class: "icon-button", title: t("Tastenkürzel (?)", "Keyboard shortcuts (?)"), "aria-label": t("Tastenkürzel", "Keyboard shortcuts"), onclick: showHelp }, "?"));
 }
 
 function render(): void {
   document.documentElement.lang = uiLang();
+  app.versions = versions();
   $("skip").textContent = t("Zum Inhalt springen", "Skip to content");
-  $("subtitle").textContent = t("MedDRA®-Begriffe finden, Hierarchie und SMQ ansehen, Meldungen kodieren", "Find MedDRA® terms, browse hierarchy and SMQs, code reported terms");
+  $("subtitle").textContent = t("Arbeitsplatz für MedDRA®-Kodierung", "Workbench for MedDRA® coding");
   $("foot").textContent = t("Unabhängiges Projekt, nicht mit ICH oder MSSO verbunden. MedDRA® ist eine eingetragene Marke der ICH. Alle Daten bleiben auf diesem Rechner.", "Independent project, not affiliated with ICH or the MSSO. MedDRA® is a registered trademark of ICH. All data stays on this computer.");
-  $("tab-search").textContent = t("Suche", "Search");
-  $("tab-tree").textContent = t("Hierarchie", "Hierarchy");
+  $("tab-start").textContent = t("Start", "Start");
+  $("tab-browser").textContent = t("Browser", "Browser");
+  $("tab-compare").textContent = t("Versionsvergleich", "Version comparison");
   $("tab-coding").textContent = t("Kodierung", "Coding");
   $("tab-dictionary").textContent = t("Wörterbuch", "Dictionary");
   $("tabs").setAttribute("aria-label", t("Bereiche", "Sections"));
   renderHeader();
-  renderSearch($("panel-search"));
-  renderTree($("panel-tree"));
+  for (const [pane, label] of [["left", t("Hierarchie", "Hierarchy")], ["center", t("Suche", "Search")], ["right", t("Details", "Details")]] as const) document.querySelector(`[data-show="${pane}"]`)!.textContent = label;
+  labelPanes($("workbench"));
+  $("browser-empty").hidden = !!app.dict;
+  $("workbench").hidden = $("pane-switch").hidden = !app.dict;
+  if (app.dict) {
+    renderTree($("tree-pane"));
+    renderSearch($("search-pane"));
+  } else renderSearch($("browser-empty"));
   renderCoding($("panel-coding"));
   renderDictionary($("panel-dictionary"), { releases, message, isError, choose: (f) => void choose(f), demo, remove: (v) => void remove(v) });
   renderDetail($("detail"));
@@ -131,10 +165,13 @@ async function choose(files: FileList): Promise<void> {
   render();
 }
 
+const isActive = (tab: Tab) => activeTab().id === `tab-${tab}`;
+
 function demo(): void {
   addReleases(demoReleases());
   useVersion(DEMO_VERSION);
   say(t("Demo geladen: übliche Krankheitswörter mit erfundenen Codes und Gruppen, kein MedDRA.", "Demo loaded: ordinary medical words with invented codes and groups, not MedDRA."));
+  if (isActive("dictionary")) nav.open("start");
   render();
 }
 
@@ -152,11 +189,31 @@ async function remove(version: string): Promise<void> {
   render();
 }
 
+nav.dictOf = dictOf;
+nav.useVersion = (version) => {
+  useVersion(version);
+  render();
+};
+nav.demo = demo;
+nav.open = (tab) => selectTab($(`tab-${tab}`) as HTMLButtonElement);
+nav.savedChanged = () => app.dict && renderTree($("tree-pane"));
+nav.search = (q) => {
+  nav.open("browser");
+  showPane("center");
+  setQuery($("search-pane"), q);
+  nav.savedChanged();
+};
+nav.reveal = (key) => {
+  showPane("left");
+  revealInTree($("tree-pane"), key);
+};
 nav.select = (key) => {
   app.selected = key;
   for (const b of document.querySelectorAll<HTMLElement>("[data-key]")) b.setAttribute("aria-pressed", String(b.dataset.key === key));
   const inDetail = $("detail").contains(document.activeElement);
   renderDetail($("detail"));
+  $("detail").scrollTop = 0;
+  if ($("workbench").dataset.pane !== "right") showPane("right");
   if (inDetail) $("detail-title").focus(); // the clicked link is gone after rendering
 };
 
@@ -178,7 +235,12 @@ function setupTabs(): void {
 async function start(): Promise<void> {
   setUiLang((localStorage.getItem("uiLang") ?? (navigator.language.startsWith("de") ? "de" : "en")) === "en" ? "en" : "de");
   app.lang = localStorage.getItem("termLang") ?? uiLang();
+  useTheme(localStorage.getItem("termlotse.theme") ?? "system");
   setupTabs();
+  setupPanes($("workbench"));
+  setupShortcuts((by) => app.dict && stepHistory($("search-pane"), by));
+  for (const b of document.querySelectorAll<HTMLElement>("[data-show]")) b.addEventListener("click", () => showPane(b.dataset.show!));
+  showPane("center");
   window.addEventListener("beforeunload", (e) => hasUnsaved() && e.preventDefault());
   try {
     releases = await loadReleases();
@@ -187,7 +249,6 @@ async function start(): Promise<void> {
   } catch (e) {
     say(t(`Gespeichertes Wörterbuch nicht lesbar: ${errorText(e)}`, `Stored dictionary cannot be read: ${errorText(e)}`), true);
   }
-  if (!app.dict) selectTab($("tab-dictionary") as HTMLButtonElement);
   render();
 }
 

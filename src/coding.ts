@@ -25,10 +25,14 @@ export interface Session {
   items: Item[];
   savedCoded: boolean; // coded list exported since the last change
   savedOpen: boolean; // pending and rejected list exported since the last change
+  savedDraft: boolean; // draft saved since the last change
 }
 
 /** Decisions that would be lost: codes live in one export file, rejections in the other. */
-export const isUnsaved = (s: Session) => s.items.some((i) => (i.code ? !s.savedCoded : i.status === "rejected" && !s.savedOpen));
+export const isUnsaved = (s: Session) => !s.savedDraft && s.items.some((i) => (i.code ? !s.savedCoded : i.status === "rejected" && !s.savedOpen));
+
+/** The session with new decisions, which are not saved anywhere yet. */
+export const withItems = (s: Session, items: Item[]): Session => ({ ...s, items, savedCoded: false, savedOpen: false, savedDraft: false });
 
 const LLT_ONLY: ReadonlySet<Level> = new Set(["LLT"]);
 const MAX_SUGGESTIONS = 8;

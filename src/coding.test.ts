@@ -1,5 +1,5 @@
 import { codedRows, decide, exceptionRows, groupRows, isUnambiguous, isUnsaved, reject, suggest, type Item, type Session } from "./coding.ts";
-import { DEMO_LISTING, demoReleases } from "./demo.ts";
+import { DEMO_LISTING, demoReleases } from "./fixture.ts";
 import { buildDictionary } from "./dictionary.ts";
 import { guessIdColumn, guessTermColumn, parseCsv, toCsv } from "./listing.ts";
 
@@ -54,7 +54,7 @@ test("exports decided rows and exceptions separately", () => {
   const yes = decide(dict, item("Herzinfarkt"), "90001004");
   const changed = decide(dict, item("Fahrradsturz"), "90001009");
   const no = reject(item("Migrene"));
-  const s: Session = { source: "l.csv", dict, items: [yes, changed, no, item("Übelkeit")], savedCoded: false, savedOpen: false };
+  const s: Session = { source: "l.csv", dict, items: [yes, changed, no, item("Übelkeit")], savedCoded: false, savedOpen: false, savedDraft: false };
   expect(isUnsaved({ ...s, savedCoded: true })).toBe(true); // the rejection is only in the other file
   expect(isUnsaved({ ...s, savedCoded: true, savedOpen: true })).toBe(false);
   const coded = codedRows(s, "de");

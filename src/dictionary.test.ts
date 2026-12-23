@@ -1,4 +1,4 @@
-import { demoFiles, demoReleases } from "./demo.ts";
+import { demoFiles, demoReleases } from "./fixture.ts";
 import { buildDictionary, distinctMembers, expandSmq, makeRelease, nameOf, primaryPath, smqsFor, socsOf } from "./dictionary.ts";
 import { decode } from "./text.ts";
 

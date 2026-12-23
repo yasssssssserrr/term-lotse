@@ -1,97 +1,87 @@
-// Mini dictionary in the MedDRA file layout: ordinary medical words with made-up codes (9…), grouping and SMQs. No MedDRA data.
 import { makeRelease, type Release } from "./dictionary.ts";
+import { DEMO_QUERIES, DEMO_TERMS } from "./demo-data.ts";
 
-type Names = [de: string, en: string];
-const SOCS: Record<string, Names> = {
-  "90000001": ["Demo-Organklasse Nerven", "Demo organ class nerves"],
-  "90000002": ["Demo-Organklasse Herz und Gefäße", "Demo organ class heart and vessels"],
-  "90000003": ["Demo-Organklasse Verdauung", "Demo organ class digestion"],
-  "90000004": ["Demo-Organklasse Haut", "Demo organ class skin"],
-};
-const HLGTS: Record<string, Names> = {
-  "90000101": ["Demo-Gruppe Schmerz und Schwindel", "Demo group pain and dizziness"],
-  "90000102": ["Demo-Gruppe Durchblutung", "Demo group blood flow"],
-  "90000103": ["Demo-Gruppe Magen und Darm", "Demo group stomach and bowel"],
-  "90000104": ["Demo-Gruppe Hautreaktionen", "Demo group skin reactions"],
-};
-const HLTS: Record<string, Names> = {
-  "90000201": ["Demo-Untergruppe Kopfschmerzen", "Demo subgroup headaches"],
-  "90000202": ["Demo-Untergruppe Schwindel", "Demo subgroup dizziness"],
-  "90000203": ["Demo-Untergruppe Infarkte", "Demo subgroup infarctions"],
-  "90000204": ["Demo-Untergruppe Beschwerden", "Demo subgroup complaints"],
-  "90000205": ["Demo-Untergruppe Ausschläge", "Demo subgroup rashes"],
-};
-// first path is the primary one: [hlt, hlgt, soc]
-const NERVE_HEAD = ["90000201", "90000101", "90000001"];
-const NERVE_DIZZY = ["90000202", "90000101", "90000001"];
-const HEART = ["90000203", "90000102", "90000002"];
-const GUT = ["90000204", "90000103", "90000003"];
-const SKIN = ["90000205", "90000104", "90000004"];
-interface DemoPt {
-  code: string;
-  names: Names;
-  paths: string[][];
-  llts?: [code: string, de: string, en: string, current?: "N"][];
+export const DEMO_VERSION = "Demo 1";
+const DEMO_NEXT = "Demo 2";
+export const isDemo = (version: string) => version === DEMO_VERSION || version === DEMO_NEXT;
+
+type Names = string; // "de|en"
+interface Node { code: string; names: Names; parent?: Node }
+interface DemoTerm { code: string; names: Names; paths: Node[]; llts: { code: string; names: Names; current: boolean }[] }
+interface Demo { areas: Node[]; subgroups: Node[]; terms: DemoTerm[]; queries: typeof DEMO_QUERIES }
+
+function parse(): Demo {
+  const demo: Demo = { areas: [], subgroups: [], terms: [], queries: DEMO_QUERIES };
+  const second: [DemoTerm, string][] = [];
+  let group: Node | undefined;
+  let groups = 0;
+  let llts = 0;
+  for (const line of DEMO_TERMS.trim().split("\n")) {
+    const [, marks = "", rest = ""] = /^(#*)\s*(.*)$/.exec(line)!;
+    if (marks === "#") demo.areas.push({ code: String(91_000_001 + demo.areas.length), names: rest });
+    else if (marks === "##") group = { code: String(92_000_001 + groups++), names: rest, parent: demo.areas.at(-1)! };
+    else if (marks === "###") demo.subgroups.push({ code: String(93_000_001 + demo.subgroups.length), names: rest, parent: group! });
+    else {
+      const [names = "", ...more] = rest.split("; ");
+      const term: DemoTerm = { code: String(94_000_001 + demo.terms.length), names, paths: [demo.subgroups.at(-1)!], llts: [] };
+      term.llts.push({ code: term.code, names, current: true });
+      for (const m of more) {
+        if (m.startsWith("@")) second.push([term, m.slice(1)]);
+        else term.llts.push({ code: String(95_000_001 + llts++), names: m.replace(/^-/, ""), current: !m.startsWith("-") });
+      }
+      demo.terms.push(term);
+    }
+  }
+  for (const [term, name] of second) term.paths.push(demo.subgroups.find((s) => s.names.startsWith(`${name}|`))!);
+  return demo;
 }
-const PTS: DemoPt[] = [
-  { code: "90001001", names: ["Kopfschmerz", "Headache"], paths: [NERVE_HEAD], llts: [["90002001", "Pochender Kopfschmerz", "Throbbing headache"], ["90002002", "Kopfweh NNB", "Head ache NOS", "N"]] },
-  { code: "90001002", names: ["Migräne", "Migraine"], paths: [NERVE_HEAD, HEART], llts: [["90002003", "Migräneanfall", "Migraine attack"]] },
-  { code: "90001003", names: ["Schwindelgefühl", "Dizziness"], paths: [NERVE_DIZZY], llts: [["90002004", "Kreislaufstörung", "Light-headed feeling"]] },
-  { code: "90001004", names: ["Myokardinfarkt", "Myocardial infarction"], paths: [HEART], llts: [["90002005", "Akuter Myokardinfarkt", "Acute myocardial infarction"]] },
-  { code: "90001005", names: ["Kreislaufkollaps", "Circulatory collapse"], paths: [HEART, NERVE_DIZZY], llts: [["90002006", "Kreislaufstörung", "Circulatory disorder"]] },
-  { code: "90001006", names: ["Übelkeit", "Nausea"], paths: [GUT], llts: [["90002007", "Morgendliche Übelkeit", "Morning nausea"]] },
-  { code: "90001007", names: ["Diarrhoe", "Diarrhoea"], paths: [GUT], llts: [["90002008", "Wässrige Diarrhoe", "Watery diarrhoea"]] },
-  { code: "90001008", names: ["Abdominalschmerz", "Abdominal pain"], paths: [GUT] },
-  { code: "90001009", names: ["Ausschlag", "Rash"], paths: [SKIN], llts: [["90002009", "Juckender Ausschlag", "Itchy rash"]] },
-  { code: "90001010", names: ["Pruritus", "Pruritus"], paths: [SKIN] },
-];
-const SMQS: { code: string; names: Names; level: number; text: Names }[] = [
-  { code: "90009001", names: ["Demo-SMQ Herz und Kreislauf", "Demo SMQ heart and circulation"], level: 1, text: ["Erfundene Suchabfrage zur Vorführung.", "Invented query for demonstration."] },
-  { code: "90009002", names: ["Demo-SMQ Infarkte", "Demo SMQ infarctions"], level: 2, text: ["Erfundene untergeordnete Suchabfrage.", "Invented subordinate query."] },
-];
-// smq, term, level (0 SMQ, 4 PT, 5 LLT), scope (0 child, 1 broad, 2 narrow), status
-const CONTENT = [
-  ["90009001", "90009002", "0", "0", "A"],
-  ["90009001", "90001005", "4", "2", "A"],
-  ["90009001", "90001003", "4", "1", "A"],
-  ["90009002", "90001004", "4", "2", "A"],
-  ["90009002", "90002002", "5", "1", "I"],
-];
 
-export const DEMO_VERSION = "Demo";
+const named = <T extends { names: Names }>(list: T[], de: string) => list.find((x) => x.names.startsWith(`${de}|`))!;
 
-export function demoFiles(lang: "de" | "en"): Record<string, string> {
-  const n = lang === "de" ? 0 : 1;
-  const lines = (rows: (string | number)[][]) => rows.map((r) => r.join("$") + "$\r\n").join("");
+/** The second version differs in one example of every kind of change that the comparison reports. */
+function nextVersion(): Demo {
+  const demo = parse();
+  const term = (de: string) => named(demo.terms, de);
+  const move = (from: DemoTerm, llt: string, to: DemoTerm) => {
+    const found = named(from.llts, llt);
+    from.llts = from.llts.filter((l) => l !== found);
+    to.llts.push(found);
+  };
+  term("Schmerzen im Rachen").names = term("Schmerzen im Rachen").llts[0]!.names = "Rachenschmerzen|Oropharyngeal soreness"; // renamed
+  named(term("Schwindelgefühl").llts, "Kreislaufstörung").current = false; // no longer current
+  named(term("Kopfschmerz").llts, "Kopfweh NNB").current = true; // current again
+  move(term("Ermüdung"), "Abgeschlagenheit", term("Unwohlsein")); // other PT
+  term("Hirninfarkt").paths.reverse(); // other primary area
+  term("Harnwegsinfektion").paths.pop(); // second path dropped
+  const demoted = term("Clusterkopfschmerz"); // PT becomes an LLT
+  term("Kopfschmerz").llts.push(...demoted.llts);
+  demo.terms = demo.terms.filter((x) => x !== demoted);
+  const added = { code: "94900001", names: "Long COVID|Long COVID", current: true }; // new PT with an LLT
+  demo.terms.push({ code: added.code, names: added.names, paths: [named(demo.subgroups, "Viren")], llts: [added, { code: "95900001", names: "Anhaltende Beschwerden nach COVID-19|Lasting problems after COVID-19", current: true }] });
+  demo.queries = demo.queries.map((q) => (q.name.startsWith("Leberschaden") ? { ...q, narrow: [...q.narrow, "Cholestase"], broad: q.broad.filter((b) => b !== "Cholestase") } : q));
+  return demo;
+}
+
+function files(demo: Demo, version: string, n: 0 | 1): Record<string, string> {
+  const pick = (names: Names) => names.split("|")[n]!;
+  const lines = (rows: (string | number)[][]) => rows.map((r) => `${r.join("$")}$\r\n`).join("");
+  const smq = (i: number) => String(96_000_001 + i);
   return {
-    "meddra_release.asc": lines([[DEMO_VERSION, lang === "de" ? "German" : "English", "", "", ""]]),
-    "intl_ord.asc": lines(Object.keys(SOCS).map((c, i) => [i + 1, c])),
-    "mdhier.asc": lines(
-      PTS.flatMap((p) =>
-        p.paths.map(([hlt, hlgt, soc], i) => [p.code, hlt!, hlgt!, soc!, p.names[n]!, HLTS[hlt!]![n]!, HLGTS[hlgt!]![n]!, SOCS[soc!]![n]!, "Demo", "", p.paths[0]![2]!, i === 0 ? "Y" : "N"]),
-      ),
-    ),
-    "llt.asc": lines(
-      PTS.flatMap((p) =>
-        [[p.code, ...p.names] as [string, string, string], ...(p.llts ?? [])].map((l) => [l[0], l[1 + n]!, p.code, "", "", "", "", "", "", l[3] ?? "Y", ""]),
-      ),
-    ),
-    "smq_list.asc": lines(SMQS.map((s) => [s.code, s.names[n]!, s.level, s.text[n]!, "", "", DEMO_VERSION, "A", "N"])),
-    "smq_content.asc": lines(CONTENT.map(([smq, term, level, scope, status]) => [smq!, term!, level!, scope!, "A", 0, status!, DEMO_VERSION, DEMO_VERSION])),
+    "meddra_release.asc": lines([[version, n ? "English" : "German", "", "", ""]]),
+    "intl_ord.asc": lines(demo.areas.map((a, i) => [i + 1, a.code])),
+    "mdhier.asc": lines(demo.terms.flatMap((t) => t.paths.map((p, i) => {
+      const [group, area] = [p.parent!, p.parent!.parent!];
+      return [t.code, p.code, group.code, area.code, pick(t.names), pick(p.names), pick(group.names), pick(area.names), "", "", t.paths[0]!.parent!.parent!.code, i ? "N" : "Y"];
+    }))),
+    "llt.asc": lines(demo.terms.flatMap((t) => t.llts.map((l) => [l.code, pick(l.names), t.code, "", "", "", "", "", "", l.current ? "Y" : "N", ""]))),
+    "smq_list.asc": lines(demo.queries.map((q, i) => [smq(i), pick(q.name), q.parent === undefined ? 1 : 2, pick(q.text), "Demo", "", version, "A", "N"])),
+    "smq_content.asc": lines(demo.queries.flatMap((q, i) => [
+      ...(q.parent === undefined ? [] : [[smq(q.parent), smq(i), 0, 0, "", 0, "A", version, version]]),
+      ...[...q.narrow.map((x) => [x, 2] as const), ...q.broad.map((x) => [x, 1] as const)].map(([de, scope]) => [smq(i), named(demo.terms, de).code, 4, scope, "A", 0, "A", version, version]),
+    ])),
   };
 }
 
-export const demoReleases = (): Release[] => (["de", "en"] as const).map((l) => makeRelease(`Demo ${l}`, demoFiles(l), "UTF-8"));
-
-export const DEMO_LISTING = [
-  "USUBJID;AETERM;AESTDTC",
-  "DEMO-001;Kopfschmerz;2026-01-04",
-  "DEMO-001;Übelkeit;2026-01-05",
-  "DEMO-002;starke Kopfschmerzen seit gestern;2026-01-09",
-  "DEMO-002;Kreislaufstörung;2026-01-11",
-  "DEMO-003;Herzinfarkt;2026-02-02",
-  "DEMO-003;Migrene;2026-02-03",
-  "DEMO-004;Kopfweh NNB;2026-02-10",
-  "DEMO-004;Übelkeit;2026-02-12",
-  "DEMO-005;Fahrradsturz;2026-02-15",
-].join("\r\n");
+export const demoReleases = (): Release[] =>
+  ([[parse(), DEMO_VERSION], [nextVersion(), DEMO_NEXT]] as const).flatMap(([demo, version]) =>
+    ([0, 1] as const).map((n) => makeRelease(`${version} ${n ? "en" : "de"}`, files(demo, version, n), "UTF-8")));

@@ -19,7 +19,7 @@ export function renderDictionary(root: HTMLElement, a: DictionaryActions): void 
   const dict = app.dict;
   const terms = dict ? [...dict.terms.values()] : [];
   const count = (level: string) => num(terms.filter((x) => x.level === level).length);
-  fill(root,
+  fill(root, h("div", { class: "page" },
     h("h2", {}, t("Wörterbuch laden", "Load a dictionary")),
     h("p", {}, t("Den Ordner mit den MedDRA-ASCII-Dateien wählen (llt.asc, mdhier.asc, smq_list.asc …). Ein übergeordneter Ordner mit mehreren Sprachen oder Versionen geht auch: gleiche Versionen werden über den Code zusammengeführt.", "Choose the folder with the MedDRA ASCII files (llt.asc, mdhier.asc, smq_list.asc …). A parent folder with several languages or versions works too: languages of the same version are joined by code.")),
     h("p", { class: "privacy" }, t("TermLotse enthält keine MedDRA-Daten; dafür ist ein eigenes MedDRA-Abonnement nötig. Der Browser spricht von „Hochladen“, die Dateien verlassen den Rechner aber nicht.", "TermLotse ships no MedDRA data; you need your own MedDRA subscription. Your browser may say “upload”, but the files never leave this computer.")),
@@ -38,5 +38,5 @@ export function renderDictionary(root: HTMLElement, a: DictionaryActions): void 
       t("Vorschläge ersetzen keine Fachprüfung. Über jede Kodierung entscheidet ein Mensch.", "Suggestions do not replace expert review. A person decides on every code."),
       t("Nicht validiert (kein GxP-System, keine Benutzerverwaltung, kein Audit-Trail).", "Not validated (no GxP system, no user management, no audit trail)."),
       t("Unabhängiges Projekt, nicht verbunden mit ICH oder MSSO. MedDRA® ist eine eingetragene Marke der ICH.", "Independent project, not affiliated with ICH or the MSSO. MedDRA® is a registered trademark of ICH."),
-    ].map((x) => h("li", {}, x))));
+    ].map((x) => h("li", {}, x)))));
 }

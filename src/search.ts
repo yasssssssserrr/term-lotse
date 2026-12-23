@@ -21,6 +21,8 @@ export interface Filter {
   nonCurrent?: boolean;
   /** Skip the slower scans once a current exact match exists (for listings). */
   stopAtExact?: boolean;
+  /** Turns on AND, OR and NOT, judged on the name in this language. Off for listings, where "PAIN AND NAUSEA" is just text. */
+  operators?: string;
 }
 
 interface Entry {
@@ -90,6 +92,40 @@ function partialHits(index: Index, folded: string): { e: Entry; score: number }[
 
 const allowedTypos = (length: number) => (length < 4 ? 0 : length < 8 ? 1 : 2);
 
+const OPERATORS: Record<string, "and" | "or" | "not"> = { AND: "and", UND: "and", OR: "or", ODER: "or", NOT: "not", NICHT: "not" };
+
+/** "Schmerz AND NOT Kopf OR Migräne" -> groups joined by OR; undefined if there is no operator or an operand is missing. */
+export function parseOperators(query: string): { all: string[]; none: string[] }[] | undefined {
+  const groups: { all: string[]; none: string[] }[] = [{ all: [], none: [] }];
+  let words: string[] = [];
+  let negated = false;
+  let used = false;
+  const close = (): boolean => {
+    const text = fold(words.join(" "));
+    words = [];
+    if (!text) return false;
+    groups.at(-1)![negated ? "none" : "all"].push(text);
+    negated = false;
+    return true;
+  };
+  for (const word of query.trim().split(/\s+/)) {
+    const op = OPERATORS[word];
+    if (!op) {
+      words.push(word);
+      continue;
+    }
+    used = true;
+    if (op === "not") {
+      if (negated || (words.length && !close())) return undefined;
+      negated = true;
+    } else {
+      if (!close()) return undefined;
+      if (op === "or") groups.push({ all: [], none: [] });
+    }
+  }
+  return used && close() && groups.every((g) => g.all.length) ? groups : undefined;
+}
+
 /** Searches all loaded languages. Every term appears once, under its best kind of match. */
 export function search(dict: Dictionary, query: string, filter: Filter): Hit[] {
   const q = fold(query);
@@ -108,6 +144,14 @@ export function search(dict: Dictionary, query: string, filter: Filter): Hit[] {
       .filter((e) => words.every((w) => e.folded.includes(w)))
       .sort((a, b) => Number(b.folded.startsWith(text)) - Number(a.folded.startsWith(text)) || a.folded.length - b.folded.length || (a.folded < b.folded ? -1 : 1));
   };
+
+  const groups = filter.operators === undefined ? undefined : parseOperators(query);
+  if (groups) {
+    const matches = (e: Entry) => groups.some((g) => g.all.every((x) => e.folded.includes(x)) && !g.none.some((x) => e.folded.includes(x)));
+    // both conditions must hold for the same name: across languages NOT would remove or keep the wrong terms
+    index.entries.filter((e) => (e.lang === filter.operators || e.term.names[filter.operators!] === undefined) && matches(e)).sort((a, b) => (a.folded < b.folded ? -1 : 1)).forEach((e) => take(e, "contains"));
+    return withoutRepeats(hits);
+  }
 
   if (/^\d{3,8}$/.test(q)) for (const e of index.entries) if (e.term.code.startsWith(q)) take(e, "code");
   for (const e of index.exact.get(q) ?? []) take(e, "exact");
@@ -139,8 +183,11 @@ export function search(dict: Dictionary, query: string, filter: Filter): Hit[] {
     }
   }
 
-  // the LLT that repeats its PT has the same code; listing both would only add noise
-  return [...hits.values()]
+  return withoutRepeats(hits);
+}
+
+/** The LLT that repeats its PT has the same code; listing both would only add noise. */
+const withoutRepeats = (hits: Map<string, Hit>): Hit[] =>
+  [...hits.values()]
     .filter((h) => !(h.term.level === "LLT" && hits.has(`PT:${h.term.code}`)))
     .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || Number(b.term.current) - Number(a.term.current));
-}
