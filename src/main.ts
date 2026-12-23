@@ -3,7 +3,7 @@ import { app, nav, type Tab } from "./app.ts";
 import { demoReleases, DEMO_VERSION, isDemo } from "./demo.ts";
 import { buildDictionary, type Dictionary, type Release } from "./dictionary.ts";
 import { fill, h } from "./dom.ts";
-import { langName, num, setUiLang, t, uiLang, type UiLang } from "./i18n.ts";
+import { langName, plural, setUiLang, t, uiLang, type UiLang } from "./i18n.ts";
 import { readReleases } from "./import.ts";
 import { labelPanes, setupPanes } from "./panes.ts";
 import { setupShortcuts, showHelp } from "./shortcuts.ts";
@@ -150,7 +150,7 @@ async function choose(files: FileList): Promise<void> {
     }
     addReleases(found);
     useVersion(versions().find((v) => found.some((r) => r.version === v)));
-    const notes = [t(`${num(found.length)} Sprachpakete geladen.`, `${num(found.length)} language releases loaded.`)];
+    const notes = [plural(found.length, ["Sprachpaket geladen.", "Sprachpakete geladen."], ["language release loaded.", "language releases loaded."])];
     if (all.length > found.length) notes.push(t(`Doppelt vorhanden, verwendet wird: ${found.map((r) => r.folder).join("; ")}`, `Found more than once, using: ${found.map((r) => r.folder).join("; ")}`));
     if (problems.length) notes.push(t(`Unvollständig und übergangen: ${problems.join("; ")}`, `Incomplete and skipped: ${problems.join("; ")}`));
     try {

@@ -1,7 +1,7 @@
 import { app, downloadCsv, inactiveBadge, levelBadge, name, nav, otherNames, starButton } from "./app.ts";
 import { distinctMembers, expandSmq, keyOf, ptOf, smqsFor, type Dictionary, type SmqMember, type Term } from "./dictionary.ts";
 import { fill, h } from "./dom.ts";
-import { langName, num, t } from "./i18n.ts";
+import { langName, num, plural, t } from "./i18n.ts";
 import { icon } from "./icons.ts";
 
 const MAX_CHILDREN = 100;
@@ -46,7 +46,7 @@ function smqSection(dict: Dictionary, term: Term): HTMLElement {
   const members = () => expandSmq(dict, term.code, inactive.checked).filter((x) => dict.terms.has(x.member.key) && (scope.value === "broad" || x.member.scope === "narrow"));
   const show = () => {
     const rows = distinctMembers(members());
-    fill(list, h("p", { class: "small muted" }, t(`${num(rows.length)} Begriffe, Unter-SMQ eingeschlossen`, `${num(rows.length)} terms, child SMQs included`)),
+    fill(list, h("p", { class: "small muted" }, plural(rows.length, ["Begriff, Unter-SMQ eingeschlossen", "Begriffe, Unter-SMQ eingeschlossen"], ["term, child SMQs included", "terms, child SMQs included"])),
       limitedList(rows.map((member) => h("li", {}, link(dict.terms.get(member.key)!), h("span", { class: "muted small" }, ` ${scopeLabel(member.scope)}${member.active ? "" : t(", nicht aktiv", ", inactive")}`)))));
   };
   scope.addEventListener("change", show);

@@ -125,6 +125,7 @@ test("separators move with the keyboard and keep their place", async ({ page }) 
 
 test("hierarchy: open a branch, switch to SMQs, narrow scope", async ({ page }, info) => {
   await loadFolder(page, releaseFolder(info.outputPath("meddra"), ["de"]));
+  await expect(page.locator("#panel-dictionary")).toContainText("1 Sprachpaket geladen.");
   await tab(page, "Browser");
   await page.getByRole("button", { name: "Demo-Organklasse Nerven: Unterebene" }).click();
   await page.getByRole("button", { name: "Demo-Gruppe Schmerz und Schwindel: Unterebene" }).click();

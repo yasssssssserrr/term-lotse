@@ -1,7 +1,7 @@
 import { app, downloadCsv, emptyState, hitDetail, inactiveBadge, kindLabel, levelBadge, name, nav, otherNames, socName } from "./app.ts";
 import { LEVELS, ptOf, type Level } from "./dictionary.ts";
 import { fill, h } from "./dom.ts";
-import { num, t } from "./i18n.ts";
+import { num, plural, t } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import { history, remember } from "./library.ts";
 import { KINDS, parseOperators, search, type Hit } from "./search.ts";
@@ -85,7 +85,7 @@ export function renderSearch(root: HTMLElement): void {
     const groups = KINDS.map((k) => hits.filter((x) => x.kind === k)).filter((g) => g.length);
     const short = state.q.trim().length < 2;
     fill(out, short ? intro() : groups.length ? groups.map(group) : h("p", { class: "muted pad" }, t("Keine Treffer. Ebenen und SOC-Filter prüfen.", "No results. Check the levels and SOC filter.")));
-    count.textContent = short ? t("Mindestens zwei Zeichen eingeben", "Type at least two characters") : t(`${num(hits.length)} Treffer`, `${num(hits.length)} results`) + (parseOperators(state.q) ? t(" mit Verknüpfung", " with operators") : "");
+    count.textContent = short ? t("Mindestens zwei Zeichen eingeben", "Type at least two characters") : plural(hits.length, ["Treffer", "Treffer"], ["result", "results"]) + (parseOperators(state.q) ? t(" mit Verknüpfung", " with operators") : "");
     save.hidden = !hits.length;
     older.disabled = place + 1 >= history().length;
     newer.disabled = place <= 0;

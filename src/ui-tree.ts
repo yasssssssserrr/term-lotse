@@ -83,7 +83,7 @@ function savedView(root: HTMLElement): HTMLElement {
     nav.refreshDetail();
   });
   const clear = () => {
-    if (!confirm(t(`Alle ${num(list.length)} gemerkten Begriffe löschen?`, `Delete all ${num(list.length)} saved terms?`))) return;
+    if (!confirm(t(`Alle gemerkten Begriffe löschen (${num(list.length)})?`, `Delete all saved terms (${num(list.length)})?`))) return;
     clearSaved();
     renderTree(root);
     nav.refreshDetail();

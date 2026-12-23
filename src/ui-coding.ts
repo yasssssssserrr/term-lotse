@@ -3,7 +3,7 @@ import { app, download, downloadCsv, hitReason, inactiveBadge, kindLabel, name, 
 import { codedRows, decide, exceptionRows, isCodable, isUnambiguous, lltOf, reject, reset, withItems, type Item, type Status } from "./coding.ts";
 import { fill, h } from "./dom.ts";
 import { toDraft } from "./draft.ts";
-import { num, t } from "./i18n.ts";
+import { num, plural, t } from "./i18n.ts";
 import { search, type Hit } from "./search.ts";
 import { coding, mayDiscard, renderImport } from "./ui-import.ts";
 
@@ -110,7 +110,7 @@ function renderReview(root: HTMLElement): void {
   };
   bulk.addEventListener("click", () => {
     const safe = coding.session!.items.filter((i) => isUnambiguous(s.dict, i)).length;
-    if (!confirm(t(`${num(safe)} Texte annehmen? Sie stimmen buchstabengenau mit genau einem aktuellen LLT überein.`, `Accept ${num(safe)} texts? Each is identical to exactly one current LLT.`))) return;
+    if (!confirm(plural(safe, ["Text annehmen? Er stimmt buchstabengenau mit genau einem aktuellen LLT überein.", "Texte annehmen? Sie stimmen buchstabengenau mit genau einem aktuellen LLT überein."], ["text to accept. It is identical to exactly one current LLT. Continue?", "texts to accept. Each is identical to exactly one current LLT. Continue?"]))) return;
     coding.session = withItems(coding.session!, coding.session!.items.map((i) => (isUnambiguous(s.dict, i) ? decide(s.dict, i, i.hits[0]!.term.code) : i)));
     updateSummary();
     renderRows();

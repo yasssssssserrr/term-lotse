@@ -1,7 +1,7 @@
 import { app } from "./app.ts";
 import type { Release } from "./dictionary.ts";
 import { fill, h } from "./dom.ts";
-import { langName, num, t } from "./i18n.ts";
+import { langName, num, plural, t } from "./i18n.ts";
 
 export interface DictionaryActions {
   releases: Release[];
@@ -32,7 +32,7 @@ export function renderDictionary(root: HTMLElement, a: DictionaryActions): void 
             h("td", {}, i === 0 && h("button", { type: "button", class: "secondary small-button", onclick: () => a.remove(v) }, t(`Version ${v} entfernen`, `Remove version ${v}`)))))))))],
     dict && [h("h3", {}, t(`Version ${dict.version} in Zahlen`, `Version ${dict.version} in numbers`)),
       h("dl", { class: "facts" }, ["SOC", "HLGT", "HLT", "PT", "LLT", "SMQ"].flatMap((l) => [h("dt", {}, l), h("dd", {}, count(l))])),
-      dict.skippedLines > 0 && h("p", { class: "notice" }, t(`${num(dict.skippedLines)} Zeilen hatten nicht das erwartete Format und fehlen.`, `${num(dict.skippedLines)} lines did not have the expected format and are missing.`))],
+      dict.skippedLines > 0 && h("p", { class: "notice" }, plural(dict.skippedLines, ["Zeile hatte nicht das erwartete Format und fehlt.", "Zeilen hatten nicht das erwartete Format und fehlen."], ["line did not have the expected format and is missing.", "lines did not have the expected format and are missing."]))],
     h("h3", {}, t("Grenzen", "Limits")),
     h("ul", {}, [
       t("Vorschläge ersetzen keine Fachprüfung. Über jede Kodierung entscheidet ein Mensch.", "Suggestions do not replace expert review. A person decides on every code."),
