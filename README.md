@@ -8,7 +8,7 @@ MedDRA®-Begriffe suchen, Hierarchie und SMQ ansehen und gemeldete Begriffe kodi
 
 ## Starten
 
-1. `TermLotse.html` doppelklicken (Chrome oder Edge).
+1. `TermLotse.html` erzeugen (siehe [Entwicklung](#entwicklung)) und doppelklicken (Chrome oder Edge).
 2. Unter „Wörterbuch“ den Ordner mit den MedDRA-ASCII-Dateien wählen oder die Demo laden.
 
 Der Browser merkt sich das Wörterbuch auf diesem Rechner. „Version entfernen“ löscht es dort wieder. Wird die HTML-Datei verschoben, muss es eventuell neu geladen werden.
@@ -22,6 +22,10 @@ Der Browser merkt sich das Wörterbuch auf diesem Rechner. „Version entfernen�
 - **Mehrere Sprachen und Versionen**: Sprachen derselben Version werden über den Code verbunden.
 
 ![Kodierung mit Vorschlägen](docs/kodierung.png)
+
+Hell oder dunkel richtet sich nach Windows:
+
+![Hierarchie in dunkler Ansicht](docs/hierarchie-dunkel.png)
 
 ## Datenschutz
 

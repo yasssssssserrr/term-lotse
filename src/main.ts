@@ -74,6 +74,7 @@ function render(): void {
   document.documentElement.lang = uiLang();
   $("skip").textContent = t("Zum Inhalt springen", "Skip to content");
   $("subtitle").textContent = t("MedDRA®-Begriffe finden, Hierarchie und SMQ ansehen, Meldungen kodieren", "Find MedDRA® terms, browse hierarchy and SMQs, code reported terms");
+  $("foot").textContent = t("Unabhängiges Projekt, nicht mit ICH oder MSSO verbunden. MedDRA® ist eine eingetragene Marke der ICH. Alle Daten bleiben auf diesem Rechner.", "Independent project, not affiliated with ICH or the MSSO. MedDRA® is a registered trademark of ICH. All data stays on this computer.");
   $("tab-search").textContent = t("Suche", "Search");
   $("tab-tree").textContent = t("Hierarchie", "Hierarchy");
   $("tab-coding").textContent = t("Kodierung", "Coding");

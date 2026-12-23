@@ -3,26 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23005d5d'/%3E%3Cpath d='M9 7v18M9 12h7v0M9 21h7M20 12h4M20 21h4' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230057d2'/%3E%3Cpath d='M9 7v14h6M9 12h6M20 12h4M20 21h4' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
     <title>TermLotse</title>
   </head>
   <body>
     <a class="skip" href="#main" id="skip"></a>
     <header class="top">
       <div class="wrap">
-        <div>
-          <h1>TermLotse</h1>
-          <p class="sub" id="subtitle"></p>
-        </div>
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#0057d2" />
+          <path d="M9 7v14h6M9 12h6M20 12h4M20 21h4" stroke="#fff" stroke-width="3" fill="none" />
+        </svg>
+        <h1>TermLotse</h1>
+        <p class="sub" id="subtitle"></p>
         <div class="controls" id="controls"></div>
       </div>
     </header>
+    <div class="rail">
     <nav class="wrap tabs" role="tablist" id="tabs">
       <button role="tab" id="tab-search" aria-controls="panel-search" aria-selected="true"></button>
       <button role="tab" id="tab-tree" aria-controls="panel-tree" aria-selected="false" tabindex="-1"></button>
       <button role="tab" id="tab-coding" aria-controls="panel-coding" aria-selected="false" tabindex="-1"></button>
       <button role="tab" id="tab-dictionary" aria-controls="panel-dictionary" aria-selected="false" tabindex="-1"></button>
     </nav>
+    </div>
     <main id="main" class="wrap">
       <section role="tabpanel" id="panel-search" aria-labelledby="tab-search"></section>
       <section role="tabpanel" id="panel-tree" aria-labelledby="tab-tree" hidden></section>
@@ -30,6 +34,7 @@
       <section role="tabpanel" id="panel-dictionary" aria-labelledby="tab-dictionary" hidden></section>
       <aside id="detail" class="detail" hidden></aside>
     </main>
+    <footer class="foot"><p class="wrap" id="foot"></p></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

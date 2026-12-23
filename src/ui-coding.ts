@@ -176,7 +176,7 @@ function renderReview(root: HTMLElement): void {
     const chosen = item.code ? lltOf(s.dict, item.code) : undefined;
     const term = chosen ?? top?.term;
     const pt = term && s.dict.terms.get(`PT:${term.pt}`);
-    const act = (label: string, primary: boolean, fn: () => void) => h("button", { type: "button", class: primary ? "small-button" : "secondary small-button", "aria-label": `${label}: ${item.verbatim}`, onclick: fn }, label);
+    const act = (label: string, primary: boolean, fn: () => void) => h("button", { type: "button", class: primary ? "soft small-button" : "secondary small-button", "aria-label": `${label}: ${item.verbatim}`, onclick: fn }, label);
     const ambiguous = item.hits.filter((x) => x.kind === top?.kind).length > 1 && top?.kind === "exact";
     return h("tr", { "data-index": String(index), class: `st-${item.status}` },
       h("td", {}, h("strong", {}, item.verbatim), h("br"), h("span", { class: "muted small" }, t(`${num(item.rows.length)} ×, Zeile `, `${num(item.rows.length)} ×, row `), item.rows.slice(0, 5).map((r) => r.line).join(", "), item.rows.length > 5 && " …")),
