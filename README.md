@@ -1,4 +1,9 @@
-# TermLotse
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+    <img src="docs/brand/logo.svg" alt="TermLotse" height="56">
+  </picture>
+</h1>
 
 MedDRA®-Begriffe suchen, Hierarchie und SMQ ansehen und gemeldete Begriffe kodieren. Auf Deutsch oder Englisch, unter Windows, ohne Installation: TermLotse ist eine einzige HTML-Datei, die im Browser läuft.
 
