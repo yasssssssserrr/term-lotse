@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+[![CI](https://github.com/yasssssssserrr/term-lotse/actions/workflows/ci.yml/badge.svg)](https://github.com/yasssssssserrr/term-lotse/actions/workflows/ci.yml)
+
 MedDRA®-Begriffe suchen, Hierarchie und SMQ ansehen und gemeldete Begriffe kodieren. Auf Deutsch oder Englisch, unter Windows, ohne Installation: TermLotse ist eine einzige HTML-Datei, die im Browser läuft.
 
 > **TermLotse enthält keine MedDRA-Daten.** Nötig sind die ASCII-Dateien aus einem eigenen MedDRA-Abonnement. Zum Ausprobieren gibt es eine Demo aus üblichen Krankheitswörtern mit erfundenen Codes und Gruppen.
